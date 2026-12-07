@@ -19,14 +19,14 @@ cleaned as (
         coalesce(Size, 'N/A') as size,
         coalesce(Weight, 0) as weight,
         ProductLine as product_line,
-        Class as class,
+        [Class] as [class],
         Style as style,
         ProductSubcategoryID as subcategory_id,
         coalesce(SubcategoryName, 'Uncategorized') as subcategory_name,
         ProductCategoryID as category_id,
         SellStartDate as sell_start_date,
         SellEndDate as sell_end_date,
-        case 
+        case
             when DiscontinuedDate is not null then 1
             else 0
         end as is_discontinued,

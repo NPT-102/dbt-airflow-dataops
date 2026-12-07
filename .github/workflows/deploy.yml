@@ -1,0 +1,161 @@
+name: Deploy
+
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+    working-directory: dbt
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'development' }}
+    runs-on: ubuntu-24.04
+    environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
+    env:
+      DBT_TARGET: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      DBT_SERVER: localhost
+      DBT_DRIVER: ODBC Driver 18 for SQL Server
+      DBT_USER: sa
+      DBT_PASSWORD: ${{ secrets.MSSQL_SA_PASSWORD || 'YourStrong@Passw0rd' }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup SQL Server + dbt
+        uses: ./.github/actions/setup-dbt-sqlserver
+        with:
+          sa-password: ${{ env.DBT_PASSWORD }}
+
+      - name: Pre-deployment validation
+        run: |
+          echo "Target: $DBT_TARGET"
+          dbt debug
+          dbt parse
+          dbt compile
+
+      - name: Source freshness
+        run: dbt source freshness
+
+      - name: dbt run
+        run: dbt run 2>&1 | tee ../deploy-run.log
+
+      - name: dbt test
+        run: dbt test 2>&1 | tee ../deploy-test.log
+
+      - name: Post-deployment health check
+        run: |
+          for t in gld_sales_summary gld_customer_metrics gld_product_performance; do
+            n=$(docker exec sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa \
+                  -P "$DBT_PASSWORD" -d AdventureWorks2014 -h -1 -W \
+                  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM [${DBT_TARGET}_gold].[$t]" | tr -d '[:space:]')
+            echo "$t: $n rows"
+            if ! [[ "$n" =~ ^[0-9]+$ ]] || [ "$n" -eq 0 ]; then
+              echo "::error::Health check failed: ${DBT_TARGET}_gold.$t is empty or missing"
+              exit 1
+            fi
+          done
+
+      - name: Generate docs
+        run: dbt docs generate
+
+      - name: Tag successful production deployment
+        if: success() && github.ref_name == 'main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          tag="prod-deploy-${{ github.run_number }}"
+          git tag -a "$tag" -m "Production deployment #${{ github.run_number }} (${GITHUB_SHA::7})"
+          git push origin "$tag"
+          echo "Created tag $tag"
+
+      - name: Automatic rollback (production)
+        if: failure() && github.ref_name == 'main'
+        run: |
+          prev=$(git tag --list 'prod-deploy-*' --sort=-creatordate | head -n 1)
+          if [ -z "$prev" ]; then
+            echo "::warning::Không có bản deploy production nào trước đó để rollback"
+            exit 0
+          fi
+          echo "Rolling back dbt project to $prev"
+          git checkout -f "$prev"
+          dbt deps
+          dbt run
+          dbt test
+          echo "ROLLED_BACK_TO=$prev" >> "$GITHUB_ENV"
+
+      - name: Deployment summary
+        if: always()
+        run: |
+          {
+            echo "## Deployment ${{ job.status == 'success' && '✅ SUCCESS' || '❌ FAILED' }}"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Environment | ${{ github.ref_name == 'main' && 'production' || 'development' }} |"
+            echo "| dbt target | $DBT_TARGET |"
+            echo "| Commit | ${GITHUB_SHA::7} |"
+            echo "| Triggered by | ${{ github.actor }} |"
+            echo "| Rolled back to | ${ROLLED_BACK_TO:-none} |"
+            echo ""
+            echo "### dbt run (last lines)"
+            echo '```'
+            tail -n 5 ../deploy-run.log 2>/dev/null || echo "no log"
+            echo '```'
+            echo "### dbt test (last lines)"
+            echo '```'
+            tail -n 5 ../deploy-test.log 2>/dev/null || echo "no log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on commit
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ok = '${{ job.status }}' === 'success';
+            const envName = '${{ github.ref_name == 'main' && 'production' || 'development' }}';
+            await github.rest.repos.createCommitComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+              body: `${ok ? '✅' : '❌'} Deploy to **${envName}** ${ok ? 'succeeded' : 'failed'}. ` +
+                    `[View run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+            });
+
+      - name: Slack notification
+        if: always() && env.SLACK_WEBHOOK_URL != ''
+        run: |
+          status="${{ job.status }}"
+          url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          curl -fsS -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"Deploy $DBT_TARGET: $status - $url\"}" \
+            "$SLACK_WEBHOOK_URL"
+
+      - name: Upload deployment logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-logs-${{ env.DBT_TARGET }}-${{ github.run_number }}
+          path: |
+            deploy-run.log
+            deploy-test.log
+            dbt/logs/
+            dbt/target/run_results.json
+            dbt/target/index.html
+            dbt/target/catalog.json
+            dbt/target/manifest.json
+          retention-days: 30

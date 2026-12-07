@@ -1,0 +1,66 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag cần quay về (vd: prod-deploy-12). Để trống = bản deploy thành công gần nhất"
+        required: false
+        default: ''
+      target:
+        description: dbt target
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rollback:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.target == 'prod' && 'production' || 'development' }}
+    env:
+      DBT_TARGET: ${{ inputs.target }}
+      DBT_SERVER: localhost
+      DBT_DRIVER: ODBC Driver 18 for SQL Server
+      DBT_USER: sa
+      DBT_PASSWORD: ${{ secrets.MSSQL_SA_PASSWORD || 'YourStrong@Passw0rd' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag
+        run: |
+          tag="${{ inputs.tag }}"
+          if [ -z "$tag" ]; then
+            tag=$(git tag --list 'prod-deploy-*' --sort=-creatordate | head -n 1)
+          fi
+          if [ -z "$tag" ] || ! git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::Không tìm thấy tag '$tag'"
+            exit 1
+          fi
+          echo "ROLLBACK_TAG=$tag" >> "$GITHUB_ENV"
+          git checkout -f "$tag"
+          echo "Checked out $tag ($(git rev-parse --short HEAD))"
+
+      - name: Setup SQL Server + dbt
+        uses: ./.github/actions/setup-dbt-sqlserver
+        with:
+          sa-password: ${{ env.DBT_PASSWORD }}
+
+      - name: Redeploy old version
+        working-directory: dbt
+        run: |
+          dbt run
+          dbt test
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Rollback to \`$ROLLBACK_TAG\` (${{ inputs.target }}): ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
