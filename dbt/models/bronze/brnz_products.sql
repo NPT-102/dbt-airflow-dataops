@@ -24,7 +24,7 @@ staged as (
         p.Weight,
         p.DaysToManufacture,
         p.ProductLine,
-        p.Class,
+        p.[Class],
         p.Style,
         p.ProductSubcategoryID,
         p.ProductModelID,
@@ -34,9 +34,9 @@ staged as (
         ps.Name as SubcategoryName,
         ps.ProductCategoryID,
         p.ModifiedDate as last_modified_date
-    from product p
-    left join product_subcategory ps
+    from product as p
+    left join product_subcategory as ps
         on p.ProductSubcategoryID = ps.ProductSubcategoryID
 )
 
-select * from staged 
+select * from staged

@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: ['feature/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pr-validation:
+    name: PR validation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check PR title (Conventional Commits)
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check file sizes (max 5 MB)
+        run: |
+          big=$(find . -type f -size +5M -not -path './.git/*')
+          if [ -n "$big" ]; then
+            echo "::error::Các file lớn hơn 5 MB:"
+            echo "$big"
+            exit 1
+          fi
+          echo "Không có file nào lớn hơn 5 MB"
+
+      - name: Check merge conflicts
+        run: |
+          if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . ':!*.md'; then
+            echo "::error::Còn dấu conflict marker trong code"
+            exit 1
+          fi
+          git config user.name "ci"
+          git config user.email "ci@example.com"
+          git checkout -q ${{ github.event.pull_request.head.sha }}
+          if ! git merge --no-commit --no-ff origin/${{ github.base_ref }}; then
+            echo "::error::PR bị conflict với ${{ github.base_ref }}"
+            exit 1
+          fi
+          git merge --abort || true
+          echo "Không có conflict"
+
+  lint-python:
+    name: Lint Python (black + flake8)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements-dev.txt
+      - run: black --check --diff airflow/dags
+      - run: flake8 airflow/dags
+
+  lint-sql:
+    name: Lint SQL (sqlfluff)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements-dev.txt
+      - run: sqlfluff lint dbt/models
+
+  dbt-ci:
+    name: dbt compile + test
+    needs: [lint-python, lint-sql]
+    runs-on: ubuntu-24.04
+    env:
+      DBT_TARGET: ci
+      DBT_SERVER: localhost
+      DBT_DRIVER: ODBC Driver 18 for SQL Server
+      DBT_USER: sa
+      DBT_PASSWORD: ${{ secrets.MSSQL_SA_PASSWORD || 'YourStrong@Passw0rd' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SQL Server + dbt
+        uses: ./.github/actions/setup-dbt-sqlserver
+        with:
+          sa-password: ${{ env.DBT_PASSWORD }}
+
+      - name: dbt debug
+        working-directory: dbt
+        run: dbt debug
+
+      - name: dbt compile
+        working-directory: dbt
+        run: dbt compile
+
+      - name: dbt source freshness
+        working-directory: dbt
+        run: dbt source freshness
+
+      - name: dbt build (run + test theo đúng thứ tự)
+        working-directory: dbt
+        run: dbt build
+
+      - name: dbt docs generate
+        working-directory: dbt
+        run: dbt docs generate
+
+      - name: Upload dbt artifacts (docs, logs)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-ci-artifacts
+          path: |
+            dbt/target/index.html
+            dbt/target/catalog.json
+            dbt/target/manifest.json
+            dbt/target/run_results.json
+            dbt/target/sources.json
+            dbt/logs/
+          retention-days: 14
