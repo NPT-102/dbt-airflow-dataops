@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Airflow
+airflow/logs/
+
+# Khác
+*.log
+.env
+*.bak
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
