@@ -1,29 +1,90 @@
 version: 2
 
+# Nguồn dữ liệu: AdventureWorks2014 (SQL Server)
+# Độ trễ kỳ vọng (SLA): dữ liệu nguồn được cập nhật hằng ngày -> cảnh báo nếu cũ hơn 24 giờ.
+# Lưu ý: AdventureWorks là dữ liệu mẫu TĨNH (ModifiedDate cuối cùng ~2014), nên mọi
+# freshness check sẽ ra WARN. error_after được đặt rất lớn (10000 ngày) để pipeline không bị
+# chặn trong môi trường học tập. Trong production thật, đặt error_after = 48 giờ.
+
 sources:
   - name: adventureworks
+    description: Bảng bán hàng (schema Sales) của AdventureWorks2014
     database: AdventureWorks2014
     schema: Sales
+    loaded_at_field: ModifiedDate
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 10000, period: day}
     tables:
       - name: SalesOrderHeader
-        description: Contains the sales order header information
+        description: Thông tin đầu đơn hàng (1 dòng / đơn)
+        columns:
+          - name: SalesOrderID
+            description: Khóa chính của đơn hàng
+            data_tests:
+              - unique
+              - not_null
+          - name: CustomerID
+            description: Khách hàng đặt đơn
+            data_tests:
+              - not_null
       - name: SalesOrderDetail
-        description: Contains the sales order detail line items
+        description: Chi tiết từng dòng sản phẩm trong đơn
+        columns:
+          - name: SalesOrderDetailID
+            description: Khóa chính của dòng chi tiết
+            data_tests:
+              - unique
+              - not_null
       - name: Customer
-        description: Contains customer information
+        description: Danh sách khách hàng
+        columns:
+          - name: CustomerID
+            description: Khóa chính của khách hàng
+            data_tests:
+              - unique
+              - not_null
 
   - name: adventureworks_production
+    description: Bảng sản phẩm (schema Production)
     database: AdventureWorks2014
     schema: Production
+    loaded_at_field: ModifiedDate
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 10000, period: day}
     tables:
       - name: Product
-        description: Contains product information
+        description: Danh mục sản phẩm
+        columns:
+          - name: ProductID
+            description: Khóa chính của sản phẩm
+            data_tests:
+              - unique
+              - not_null
       - name: ProductSubcategory
-        description: Contains product subcategory information
+        description: Nhóm con của sản phẩm
+        columns:
+          - name: ProductSubcategoryID
+            description: Khóa chính của nhóm con
+            data_tests:
+              - unique
+              - not_null
 
   - name: adventureworks_person
+    description: Thông tin cá nhân (schema Person)
     database: AdventureWorks2014
     schema: Person
+    loaded_at_field: ModifiedDate
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 10000, period: day}
     tables:
       - name: Person
-        description: Contains person information 
+        description: Thông tin họ tên của khách hàng cá nhân
+        columns:
+          - name: BusinessEntityID
+            description: Khóa chính, nối với Customer.PersonID
+            data_tests:
+              - unique
+              - not_null
