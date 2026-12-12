@@ -2,7 +2,7 @@ name: Deploy
 
 on:
   push:
-    branches: [develop, main]
+    branches: [develop, staging, main]
   workflow_dispatch:
 
 concurrency:
@@ -19,11 +19,11 @@ defaults:
 
 jobs:
   deploy:
-    name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'development' }}
+    name: Deploy to ${{ (github.ref_name == 'main' && 'production') || (github.ref_name == 'staging' && 'staging') || 'development' }}
     runs-on: ubuntu-24.04
-    environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
+    environment: ${{ (github.ref_name == 'main' && 'production') || (github.ref_name == 'staging' && 'staging') || 'development' }}
     env:
-      DBT_TARGET: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      DBT_TARGET: ${{ (github.ref_name == 'main' && 'prod') || (github.ref_name == 'staging' && 'test') || 'dev' }}
       DBT_SERVER: localhost
       DBT_DRIVER: ODBC Driver 18 for SQL Server
       DBT_USER: sa
@@ -72,6 +72,18 @@ jobs:
       - name: Generate docs
         run: dbt docs generate
 
+      - name: Prepare lineage site (production)
+        if: success() && github.ref_name == 'main'
+        run: |
+          mkdir -p site
+          cp target/index.html target/manifest.json target/catalog.json site/
+
+      - name: Upload lineage site to GitHub Pages
+        if: success() && github.ref_name == 'main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dbt/site
+
       - name: Tag successful production deployment
         if: success() && github.ref_name == 'main'
         run: |
@@ -105,7 +117,7 @@ jobs:
             echo ""
             echo "| Item | Value |"
             echo "|---|---|"
-            echo "| Environment | ${{ github.ref_name == 'main' && 'production' || 'development' }} |"
+            echo "| Environment | ${{ (github.ref_name == 'main' && 'production') || (github.ref_name == 'staging' && 'staging') || 'development' }} |"
             echo "| dbt target | $DBT_TARGET |"
             echo "| Commit | ${GITHUB_SHA::7} |"
             echo "| Triggered by | ${{ github.actor }} |"
@@ -127,7 +139,7 @@ jobs:
         with:
           script: |
             const ok = '${{ job.status }}' === 'success';
-            const envName = '${{ github.ref_name == 'main' && 'production' || 'development' }}';
+            const envName = '${{ (github.ref_name == 'main' && 'production') || (github.ref_name == 'staging' && 'staging') || 'development' }}';
             await github.rest.repos.createCommitComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -159,3 +171,19 @@ jobs:
             dbt/target/catalog.json
             dbt/target/manifest.json
           retention-days: 30
+
+  publish-lineage:
+    name: Publish dbt docs + lineage (GitHub Pages)
+    needs: deploy
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4

@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, staging, main]
   push:
     branches: ['feature/**']
   workflow_dispatch:
@@ -13,7 +13,7 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 defaults:
   run:
@@ -96,6 +96,8 @@ jobs:
       DBT_PASSWORD: ${{ secrets.MSSQL_SA_PASSWORD || 'YourStrong@Passw0rd' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup SQL Server + dbt
         uses: ./.github/actions/setup-dbt-sqlserver
@@ -117,6 +119,35 @@ jobs:
       - name: dbt build (run + test theo đúng thứ tự)
         working-directory: dbt
         run: dbt build
+
+      - name: dbt build report
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- dbt || true)
+          python3 scripts/dbt_pr_report.py dbt/target $changed > dbt-report.md
+          cat dbt-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment dbt report on PR
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('dbt-report.md')) return;
+            const body = fs.readFileSync('dbt-report.md', 'utf8');
+            const marker = '<!-- dbt-pr-report -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            const old = comments.find((c) => c.body && c.body.includes(marker));
+            if (old) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
 
       - name: dbt docs generate
         working-directory: dbt
