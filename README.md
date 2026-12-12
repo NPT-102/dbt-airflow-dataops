@@ -42,7 +42,7 @@ development / staging / production, có health check và rollback.
 ![Architecture](docs/architecture.png)
 
 - **Bronze (view):** đọc nguyên dạng từ 6 bảng nguồn, có source freshness.
-- **Silver (table):** làm sạch, đổi tên cột snake_case, thêm cột tính toán (`order_channel`, `has_discount`...).
+- **Silver (table):** làm sạch, đổi tên cột snake_case, nối nhiều model bronze (`slvr_sales_orders` = dòng đơn + sản phẩm + khách hàng), thêm cột tính toán (`order_channel`, `customer_type`, `has_discount`...).
 - **Gold (table, clustered columnstore):** số liệu tổng hợp cho báo cáo: khách hàng, sản phẩm, doanh thu theo ngày.
 - **Airflow** chạy dbt trong container `dbt` bằng `docker exec`, theo từng tầng, test ngay sau mỗi tầng.
 - **GitHub Actions** dựng SQL Server tạm, restore AdventureWorks, rồi chạy dbt thật trên đó cho mỗi PR và mỗi lần deploy.
@@ -74,7 +74,7 @@ Kiểm tra dbt:
 ```powershell
 docker compose exec dbt dbt deps
 docker compose exec dbt dbt debug     # All checks passed!
-docker compose exec dbt dbt build     # PASS=83 WARN=0 ERROR=0
+docker compose exec dbt dbt build     # PASS=85 WARN=0 ERROR=0
 ```
 
 Công cụ lint trên máy (tùy chọn):
@@ -126,7 +126,7 @@ dbt_deps → source_freshness → [bronze: run → test] → [silver: run → te
 | `brnz_sales_orders` | bronze | view | 121,317 | SalesOrderHeader + SalesOrderDetail |
 | `slvr_customers` | silver | table | 19,820 | Làm sạch, `full_name`, thay NULL |
 | `slvr_products` | silver | table | 504 | Giá trị mặc định, `is_discontinued` |
-| `slvr_sales_orders` | silver | table | 121,317 | `order_channel`, `gross_amount`, `has_discount`, bỏ dòng `order_qty <= 0` |
+| `slvr_sales_orders` | silver | table | 121,317 | Nối `brnz_sales_orders` + `brnz_products` + `brnz_customers`; `order_channel`, `customer_type`, `product_name`, `gross_amount`, `has_discount`, bỏ dòng `order_qty <= 0` |
 | `gld_customer_metrics` | gold | table (columnstore) | 19,820 | Số đơn, doanh thu, **giá trị trung bình mỗi đơn** |
 | `gld_product_performance` | gold | table (columnstore) | 504 | Doanh thu, lợi nhuận, biên lợi nhuận theo sản phẩm |
 | `gld_sales_summary` | gold | table (columnstore) | 1,124 | Doanh thu, số đơn online/offline theo ngày |
@@ -138,15 +138,15 @@ Schema theo môi trường: `<target>_<layer>`, ví dụ `dev_gold`, `test_gold`
 
 ## 6. Testing
 
-Tổng cộng **74 test + 6 source freshness**, chạy trong CI cho mọi PR, sau mỗi tầng trong Airflow và trong mỗi lần deploy.
+Tổng cộng **76 test + 6 source freshness**, chạy trong CI cho mọi PR, sau mỗi tầng trong Airflow và trong mỗi lần deploy.
 
 | Loại test | Số lượng | Ví dụ | Mục đích |
 |---|---:|---|---|
 | Source freshness | 6 nguồn | `adventureworks.SalesOrderHeader` (warn > 24h) | Phát hiện nguồn không cập nhật |
-| `not_null` | 30 | `slvr_sales_orders.order_date` | Trường bắt buộc |
+| `not_null` | 31 | `slvr_sales_orders.order_date`, `slvr_sales_orders.product_name` (nối được sản phẩm) | Trường bắt buộc |
 | `unique` | 16 | `gld_customer_metrics.customer_id` | Toàn vẹn khóa chính |
 | `relationships` | 3 | `slvr_sales_orders.customer_id → slvr_customers` | Toàn vẹn khóa ngoại |
-| `accepted_values` | 5 | `order_channel ∈ {Online, Offline}` | Miền giá trị hợp lệ |
+| `accepted_values` | 6 | `order_channel ∈ {Online, Offline}`, `customer_type ∈ {Individual, Store}` | Miền giá trị hợp lệ |
 | `dbt_utils.unique_combination_of_columns` | 2 | `(sales_order_id, order_detail_id)` | Khóa ghép |
 | Custom generic `positive_value` | 10 | `order_qty > 0`, `unit_price >= 0` | Không có số âm |
 | Custom generic `not_before` | 3 | `ship_date >= order_date` | Thứ tự thời gian |
@@ -205,7 +205,7 @@ Quy trình chi tiết, cách xử lý sự cố: [docs/RUNBOOK.md](docs/RUNBOOK.
 |---|---|---|
 | Data Lineage Visualization | dbt docs + lineage tương tác tự xuất bản lên GitHub Pages sau mỗi lần deploy production | https://npt-102.github.io/dbt-airflow-dataops/ |
 | Multi-environment Setup | 3 môi trường dev / test (staging) / prod, mỗi môi trường một nhánh, một dbt target, một bộ schema | Mục 7, tab Deployments |
-| Performance Optimization | Benchmark có số liệu: gold table nhanh hơn trên 15 lần (17–47 lần qua các lần đo) so với tính từ view; columnstore đọc ít hơn ~20–60 lần trang dữ liệu và nhỏ hơn 85% | [docs/PERFORMANCE.md](docs/PERFORMANCE.md), `scripts/benchmark_gold.py` |
+| Performance Optimization | Benchmark có số liệu: gold table nhanh hơn trên 15 lần (17–47 lần qua các lần đo) so với tính từ view; columnstore đọc ít hơn ~20–125 lần trang dữ liệu và nhỏ hơn 85–90% | [docs/PERFORMANCE.md](docs/PERFORMANCE.md), `scripts/benchmark_gold.py` |
 | Innovation: dbt PR bot | CI tự comment (và cập nhật) bảng kết quả `dbt build` vào PR: từng model, thời gian, test lỗi, file thay đổi | `scripts/dbt_pr_report.py`, comment trong các PR |
 
 ## 10. Troubleshooting
