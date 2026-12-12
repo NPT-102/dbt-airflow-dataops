@@ -46,6 +46,28 @@ models:
         description: Tên sản phẩm
         data_tests:
           - not_null
+      - name: product_number
+        description: Mã sản phẩm dạng chữ của AdventureWorks (ví dụ BK-R93R-62)
+      - name: color
+        description: Màu sản phẩm, 'N/A' nếu nguồn để trống
+      - name: size
+        description: Kích cỡ, 'N/A' nếu nguồn để trống
+      - name: weight
+        description: Khối lượng, 0 nếu nguồn để trống
+      - name: product_line
+        description: Dòng sản phẩm (R = Road, M = Mountain, T = Touring, S = Standard), NULL nếu không thuộc dòng nào
+      - name: class
+        description: Phân hạng (H = cao, M = trung bình, L = thấp), NULL nếu không phân hạng
+      - name: style
+        description: Kiểu dáng (W = nữ, M = nam, U = unisex), NULL nếu không áp dụng
+      - name: subcategory_id
+        description: Mã nhóm con của sản phẩm, NULL nếu chưa phân nhóm
+      - name: subcategory_name
+        description: Tên nhóm con, 'Uncategorized' nếu chưa phân nhóm
+      - name: category_id
+        description: Mã nhóm lớn (1 Bikes, 2 Components, 3 Clothing, 4 Accessories), lấy từ nhóm con
+      - name: last_modified_date
+        description: Thời điểm sửa cuối ở nguồn
       - name: list_price
         description: Giá niêm yết
         data_tests:
@@ -75,7 +97,10 @@ models:
               earlier_column: sell_start_date
 
   - name: slvr_sales_orders
-    description: Dòng đơn hàng đã làm sạch, thêm order_channel, gross_amount, has_discount
+    description: >
+      Dòng đơn hàng đã làm sạch, nối 3 model bronze: brnz_sales_orders (dòng đơn) với
+      brnz_products (tên, nhóm sản phẩm) và brnz_customers (loại khách hàng). Thêm
+      order_channel, customer_type, gross_amount, has_discount; bỏ dòng order_qty <= 0.
     columns:
       - name: sales_order_id
         description: Mã đơn hàng
@@ -93,6 +118,14 @@ models:
           - relationships:
               to: ref('slvr_customers')
               field: customer_id
+      - name: customer_type
+        description: >
+          Loại khách hàng lấy từ brnz_customers: 'Store' nếu khách có StoreID (đại lý),
+          'Individual' nếu là cá nhân. Test accepted_values bắt được dòng không nối được
+          khách hàng (giá trị 'Unknown').
+        data_tests:
+          - accepted_values:
+              values: ['Individual', 'Store']
       - name: product_id
         description: Khóa ngoại tới slvr_products
         data_tests:
@@ -100,6 +133,24 @@ models:
           - relationships:
               to: ref('slvr_products')
               field: product_id
+      - name: product_name
+        description: Tên sản phẩm lấy từ brnz_products; NULL nghĩa là không nối được sản phẩm
+        data_tests:
+          - not_null
+      - name: subcategory_name
+        description: Tên nhóm con của sản phẩm từ brnz_products, 'Uncategorized' nếu chưa phân nhóm
+      - name: category_id
+        description: Mã nhóm lớn của sản phẩm (1 Bikes, 2 Components, 3 Clothing, 4 Accessories)
+      - name: sales_order_number
+        description: Số đơn hàng dạng chữ (ví dụ SO43659)
+      - name: purchase_order_number
+        description: Số PO của đại lý, NULL với đơn đặt online
+      - name: sales_person_id
+        description: Nhân viên bán hàng phụ trách, NULL với đơn đặt online
+      - name: territory_id
+        description: Khu vực bán hàng của đơn
+      - name: due_date
+        description: Ngày đến hạn giao hàng
       - name: order_date
         description: Ngày đặt hàng
         data_tests:
@@ -132,12 +183,18 @@ models:
         data_tests:
           - positive_value:
               allow_zero: true
+      - name: unit_price_discount
+        description: Tỉ lệ giảm giá trên đơn giá (0 = không giảm, 0.1 = giảm 10%)
       - name: line_total
         description: Thành tiền của dòng
         data_tests:
           - not_null
           - positive_value:
               allow_zero: true
+      - name: gross_amount
+        description: Thành tiền trước giảm giá = unit_price * order_qty
+      - name: effective_unit_price
+        description: Đơn giá thực trả sau giảm giá = line_total / order_qty
       - name: has_discount
         description: 1 = dòng có giảm giá
         data_tests:
