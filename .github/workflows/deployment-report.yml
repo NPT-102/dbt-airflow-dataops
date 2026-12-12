@@ -1,0 +1,37 @@
+name: Deployment report
+
+on:
+  schedule:
+    - cron: '0 1 * * 1'   # 08:00 sáng thứ Hai giờ Việt Nam
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tính tỉ lệ deploy thành công
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --repo "${{ github.repository }}" --workflow deploy.yml --limit 100 \
+            --json conclusion,headBranch,createdAt,displayTitle,url > runs.json
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          runs = [r for r in json.load(open("runs.json")) if r["conclusion"]]
+          print("## Deployment history (100 lần gần nhất)\n")
+          print("| Branch | Tổng | Thành công | Thất bại | Tỉ lệ thành công |")
+          print("|---|---|---|---|---|")
+          for branch in sorted({r["headBranch"] for r in runs}):
+              rs = [r for r in runs if r["headBranch"] == branch]
+              ok = sum(r["conclusion"] == "success" for r in rs)
+              print(f"| {branch} | {len(rs)} | {ok} | {len(rs) - ok} | {ok / len(rs):.0%} |")
+          print("\n### 10 lần deploy gần nhất\n")
+          print("| Thời gian | Branch | Kết quả | Commit |")
+          print("|---|---|---|---|")
+          for r in runs[:10]:
+              print(f"| {r['createdAt']} | {r['headBranch']} | {r['conclusion']} | [{r['displayTitle']}]({r['url']}) |")
+          PY

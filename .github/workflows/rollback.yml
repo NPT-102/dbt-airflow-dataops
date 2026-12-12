@@ -10,7 +10,7 @@ on:
       target:
         description: dbt target
         type: choice
-        options: [prod, dev]
+        options: [prod, test, dev]
         default: prod
 
 permissions:
@@ -23,7 +23,7 @@ defaults:
 jobs:
   rollback:
     runs-on: ubuntu-24.04
-    environment: ${{ inputs.target == 'prod' && 'production' || 'development' }}
+    environment: ${{ (inputs.target == 'prod' && 'production') || (inputs.target == 'test' && 'staging') || 'development' }}
     env:
       DBT_TARGET: ${{ inputs.target }}
       DBT_SERVER: localhost

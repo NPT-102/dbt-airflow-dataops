@@ -2,49 +2,149 @@ version: 2
 
 models:
   - name: slvr_customers
-    description: Cleaned and standardized customer data
+    description: Khách hàng đã làm sạch, chuẩn hóa tên cột (snake_case) và có full_name
     columns:
       - name: customer_id
-        description: Unique customer identifier
-        tests:
+        description: Khóa chính của khách hàng
+        data_tests:
           - unique
           - not_null
+      - name: first_name
+        description: Tên, 'Unknown' nếu thiếu
+        data_tests:
+          - not_null
+      - name: last_name
+        description: Họ, 'Unknown' nếu thiếu
+        data_tests:
+          - not_null
       - name: full_name
-        description: Customer full name
+        description: Họ tên đầy đủ
+        data_tests:
+          - not_null
       - name: email_promotion
-        description: Email promotion preference
+        description: Mức đồng ý nhận email quảng cáo
+        data_tests:
+          - accepted_values:
+              values: [0, 1, 2]
+              quote: false
+      - name: store_id
+        description: Mã cửa hàng (nếu là đại lý)
+      - name: territory_id
+        description: Khu vực bán hàng
+      - name: last_modified_date
+        description: Thời điểm sửa cuối ở nguồn
 
   - name: slvr_products
-    description: Cleaned and standardized product data
+    description: Sản phẩm đã làm sạch, thay NULL bằng giá trị mặc định, thêm cờ is_discontinued
     columns:
       - name: product_id
-        description: Unique product identifier
-        tests:
+        description: Khóa chính của sản phẩm
+        data_tests:
           - unique
           - not_null
       - name: product_name
-        description: Product name
-      - name: list_price
-        description: Product list price
-        tests:
+        description: Tên sản phẩm
+        data_tests:
           - not_null
+      - name: list_price
+        description: Giá niêm yết
+        data_tests:
+          - not_null
+          - positive_value:
+              allow_zero: true
+      - name: standard_cost
+        description: Giá vốn chuẩn
+        data_tests:
+          - positive_value:
+              allow_zero: true
+      - name: is_discontinued
+        description: 1 = đã ngừng sản xuất
+        data_tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: sell_start_date
+        description: Ngày bắt đầu bán
+        data_tests:
+          - not_null
+          - date_not_in_future
+      - name: sell_end_date
+        description: Ngày ngừng bán
+        data_tests:
+          - not_before:
+              earlier_column: sell_start_date
 
   - name: slvr_sales_orders
-    description: Cleaned sales order data with calculated fields
+    description: Dòng đơn hàng đã làm sạch, thêm order_channel, gross_amount, has_discount
     columns:
       - name: sales_order_id
-        description: Sales order identifier
-        tests:
+        description: Mã đơn hàng
+        data_tests:
           - not_null
       - name: order_detail_id
-        description: Order detail identifier
-        tests:
+        description: Mã dòng chi tiết
+        data_tests:
+          - unique
           - not_null
+      - name: customer_id
+        description: Khóa ngoại tới slvr_customers
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('slvr_customers')
+              field: customer_id
+      - name: product_id
+        description: Khóa ngoại tới slvr_products
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('slvr_products')
+              field: product_id
+      - name: order_date
+        description: Ngày đặt hàng
+        data_tests:
+          - not_null
+          - date_not_in_future
+          - valid_date_range:
+              min_date: '2005-01-01'
+      - name: ship_date
+        description: Ngày giao hàng, không được trước ngày đặt
+        data_tests:
+          - not_before:
+              earlier_column: order_date
+      - name: status
+        description: Trạng thái đơn hàng (1-6)
+        data_tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+              quote: false
+      - name: order_channel
+        description: Kênh bán hàng
+        data_tests:
+          - accepted_values:
+              values: ['Online', 'Offline']
+      - name: order_qty
+        description: Số lượng đặt, phải > 0
+        data_tests:
+          - positive_value
+      - name: unit_price
+        description: Đơn giá, phải >= 0
+        data_tests:
+          - positive_value:
+              allow_zero: true
       - name: line_total
-        description: Total amount for line item
-        tests:
+        description: Thành tiền của dòng
+        data_tests:
           - not_null
-    tests:
+          - positive_value:
+              allow_zero: true
+      - name: has_discount
+        description: 1 = dòng có giảm giá
+        data_tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+    data_tests:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns:
             - sales_order_id
