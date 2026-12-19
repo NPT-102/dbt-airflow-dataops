@@ -1,0 +1,517 @@
+{
+  "duration_seconds": 561.4,
+  "resolution": "1920x1080",
+  "fps": 10,
+  "audio_streams": 0,
+  "subtitle_language": "vi",
+  "subtitles_burned_in": true,
+  "chapters": [
+    {
+      "group": "01",
+      "start": 0,
+      "title": "GIỚI THIỆU & KIẾN TRÚC",
+      "end": 40.0
+    },
+    {
+      "group": "02",
+      "start": 40.0,
+      "title": "THÊM CHỈ SỐ GIÁ TRỊ TRUNG BÌNH MỖI ĐƠN",
+      "end": 87.0
+    },
+    {
+      "group": "03",
+      "start": 87.0,
+      "title": "AIRFLOW · CHẠY PIPELINE TỪ ĐẦU ĐẾN CUỐI",
+      "end": 212.4
+    },
+    {
+      "group": "04",
+      "start": 212.4,
+      "title": "MỞ PULL REQUEST · CI CHẶN LỖI",
+      "end": 276.4
+    },
+    {
+      "group": "05",
+      "start": 276.4,
+      "title": "SỬA LỖI · CHẠY LẠI CI",
+      "end": 340.4
+    },
+    {
+      "group": "06",
+      "start": 340.4,
+      "title": "TRIỂN KHAI DEVELOPMENT → STAGING → PRODUCTION",
+      "end": 468.4
+    },
+    {
+      "group": "07",
+      "start": 468.4,
+      "title": "TÀI LIỆU & LINEAGE SAU KHI DEPLOY",
+      "end": 514.4
+    },
+    {
+      "group": "08",
+      "start": 514.4,
+      "title": "ROLLBACK · KHÔI PHỤC PHIÊN BẢN TRƯỚC",
+      "end": 551.4
+    },
+    {
+      "group": "09",
+      "start": 551.4,
+      "title": "HOÀN TẤT DEMO DATAOPS",
+      "end": 561.4
+    }
+  ],
+  "scenes": [
+    {
+      "id": "01-intro",
+      "title": "01 / GIỚI THIỆU & KIẾN TRÚC",
+      "source": "github.com/NPT-102/dbt-airflow-dataops · docs/deliverables",
+      "duration": 40.018,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Pipeline DataOps cho dữ liệu bán hàng AdventureWorks2014.\nDemo thay đổi thật với dbt, Airflow, SQL Server và GitHub Actions."
+        },
+        {
+          "start": 10.008,
+          "text": "dbt biến đổi dữ liệu; Airflow điều phối.\nGitHub Actions kiểm tra và triển khai qua ba môi trường."
+        },
+        {
+          "start": 20.008,
+          "text": "Docker Compose chạy SQL Server, PostgreSQL,\nAirflow webserver, scheduler và container dbt."
+        },
+        {
+          "start": 30.01,
+          "text": "Dữ liệu đi qua Bronze → Silver → Gold.\nMỗi tầng phải vượt qua kiểm thử trước khi tầng tiếp theo chạy."
+        }
+      ],
+      "output_start": 0,
+      "output_duration": 40.0
+    },
+    {
+      "id": "02-feature",
+      "title": "02 / THÊM CHỈ SỐ GIÁ TRỊ TRUNG BÌNH MỖI ĐƠN",
+      "source": "Terminal & mã nguồn thật · feature/gold-avg-order-value",
+      "duration": 47.033,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Thay đổi nghiệp vụ: thêm avg_order_value vào bảng Gold.\nNhánh feature được tạo từ develop trong một worktree riêng."
+        },
+        {
+          "start": 8.999,
+          "text": "Công thức: tổng doanh thu chia cho số đơn hàng khác nhau.\nNULLIF bảo vệ phép chia khi số đơn bằng 0."
+        },
+        {
+          "start": 19.008,
+          "text": "Dòng SQL cố ý viết hoa để minh họa CI chặn lỗi quy ước.\nLỗi này không làm thay đổi kết quả tính toán."
+        },
+        {
+          "start": 27.015,
+          "text": "Cột mới có mô tả và hai test: not_null, positive_value.\nTổng số test tăng từ 76 lên 78."
+        },
+        {
+          "start": 37.023,
+          "text": "Ba file thay đổi: SQL, schema và README.\nCommit này sẽ dùng để mở pull request vào develop."
+        }
+      ],
+      "output_start": 40.0,
+      "output_duration": 47.0
+    },
+    {
+      "id": "03-airflow",
+      "title": "03 / AIRFLOW · CHẠY PIPELINE TỪ ĐẦU ĐẾN CUỐI",
+      "source": "localhost:8080 · DAG dbt_transform · dữ liệu AdventureWorks2014 thật",
+      "duration": 86.431,
+      "captions": [
+        {
+          "start": 0,
+          "text": "DAG dbt_transform có 9 task, chạy hằng ngày.\nBa nhóm Bronze, Silver và Gold đều có cặp run → test."
+        },
+        {
+          "start": 10,
+          "text": "Bấm Trigger DAG để bắt đầu một lượt chạy mới.\nAirflow thực thi lệnh dbt trong container riêng."
+        },
+        {
+          "start": 20,
+          "text": "Đầu tiên: cài package và kiểm tra độ mới của nguồn.\nAdventureWorks là dữ liệu mẫu tĩnh nên freshness có cảnh báo."
+        },
+        {
+          "start": 31.999,
+          "text": "Bronze đọc dữ liệu nguồn; test Bronze phải đạt\ntrước khi Silver được phép chạy."
+        },
+        {
+          "start": 43.999,
+          "text": "Silver làm sạch và nối đơn hàng, sản phẩm, khách hàng.\nGold tổng hợp các chỉ số phục vụ báo cáo."
+        },
+        {
+          "start": 56,
+          "text": "Mỗi task có tối đa 2 lần retry và timeout 30 phút.\nNếu test lỗi, các tầng phụ thuộc sẽ dừng."
+        },
+        {
+          "start": 68.114,
+          "text": "Đang chờ các task cuối và bước sinh tài liệu hoàn tất.\nMàu xanh biểu thị task đã thực thi thành công."
+        },
+        {
+          "start": 76.241,
+          "text": "Lượt chạy mới đã thành công.\nToàn bộ chuỗi dbt_deps → Bronze → Silver → Gold → docs đều xanh."
+        }
+      ],
+      "output_start": 87.0,
+      "output_duration": 86.4
+    },
+    {
+      "id": "03c-gold-tests",
+      "title": "03 / GOLD · HAI TEST MỚI ĐỀU PASS",
+      "source": "Log Airflow thật · task gold.test · cùng lượt chạy vừa quay",
+      "duration": 18.007,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Log Gold xác nhận hai test mới đều PASS:\nnot_null và positive_value cho avg_order_value."
+        },
+        {
+          "start": 10.004,
+          "text": "Tầng Gold hoàn thành 18 test, không có lỗi.\nAirflow ghi nhận task gold.test ở trạng thái SUCCESS."
+        }
+      ],
+      "output_start": 173.4,
+      "output_duration": 18.0
+    },
+    {
+      "id": "03b-data-check",
+      "title": "03 / KIỂM TRA KẾT QUẢ DỮ LIỆU",
+      "source": "dbt show · dev_gold.gld_sales_summary · kết quả truy vấn thật",
+      "duration": 21.012,
+      "captions": [
+        {
+          "start": 0.001,
+          "text": "Kiểm tra trực tiếp cột mới trong môi trường dev.\nNgày 19/03/2014 có 84 đơn và doanh thu 69.275,24."
+        },
+        {
+          "start": 12.007,
+          "text": "avg_order_value ≈ 824,71, đúng bằng doanh thu chia 84 đơn.\nChỉ số này khác với giá trị trung bình mỗi dòng hàng."
+        }
+      ],
+      "output_start": 191.4,
+      "output_duration": 21.0
+    },
+    {
+      "id": "04-pr-open",
+      "title": "04 / MỞ PULL REQUEST · CI CHẶN LỖI",
+      "source": "Thao tác thật trên GitHub · feature/gold-avg-order-value → develop",
+      "duration": 30.014,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Đưa thay đổi lên nhánh feature để mở pull request.\nCommit đầu giữ lỗi viết hoa nhằm kiểm tra hàng rào CI."
+        },
+        {
+          "start": 10.001,
+          "text": "Push nhánh mới lên GitHub.\nQuy trình CI sẽ tự chạy khi có push và pull request."
+        },
+        {
+          "start": 20.008,
+          "text": "Mở PR vào develop với tiêu đề theo Conventional Commits.\nChưa merge cho đến khi tất cả kiểm tra bắt buộc đều đạt."
+        }
+      ],
+      "output_start": 212.4,
+      "output_duration": 30.0
+    },
+    {
+      "id": "04b-ci-failed",
+      "title": "04 / CI BẮT ĐÚNG LỖI SQL CỐ Ý",
+      "source": "GitHub Actions · PR #22 · kiểm tra thật",
+      "duration": 21,
+      "captions": [
+        {
+          "start": 0,
+          "text": "PR #22 đưa avg_order_value vào develop.\nLint SQL phát hiện lỗi ở commit đầu."
+        },
+        {
+          "start": 9,
+          "text": "Kiểm tra trên GitHub xác nhận Lint SQL thất bại.\nJob dbt compile + test bị bỏ qua vì phụ thuộc vào lint."
+        }
+      ],
+      "output_start": 242.4,
+      "output_duration": 21.0
+    },
+    {
+      "id": "04c-error-details",
+      "title": "04 / CI · 5 LỖI CP01/CP03 Ở DÒNG 19",
+      "source": "Trích log CI thật · run 50456305924 · Lint SQL (sqlfluff)",
+      "duration": 13.005,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Log CI báo 5 lỗi CP01/CP03 ở dòng 19.\nĐây chính là dòng công thức được cố ý viết hoa."
+        }
+      ],
+      "output_start": 263.4,
+      "output_duration": 13.0
+    },
+    {
+      "id": "05-fix",
+      "title": "05 / SỬA LỖI · CHẠY LẠI CI",
+      "source": "sqlfluff lint → fix → lint · commit sửa lỗi thật",
+      "duration": 32.008,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Tái hiện lỗi CI ngay trên máy: 5 lỗi viết hoa.\nSQL vẫn đúng cú pháp nhưng chưa đạt quy ước của dự án."
+        },
+        {
+          "start": 10.003,
+          "text": "sqlfluff fix tự sửa cách viết từ khóa và hàm.\nCông thức tính avg_order_value được giữ nguyên."
+        },
+        {
+          "start": 20.007,
+          "text": "Lint toàn bộ model đã sạch.\nĐẩy commit sửa lỗi để CI chạy lại đầy đủ."
+        }
+      ],
+      "output_start": 276.4,
+      "output_duration": 32.0
+    },
+    {
+      "id": "05a-report",
+      "title": "05 / KIỂM TRA PR · 78/78 TEST ĐẠT",
+      "source": "GitHub Actions bot · báo cáo thật trong PR #22",
+      "duration": 12.001,
+      "captions": [
+        {
+          "start": 0,
+          "text": "CI đã chạy lại thành công sau commit sửa lỗi.\nBot báo 9 model thành công và 78/78 test đạt."
+        }
+      ],
+      "output_start": 308.4,
+      "output_duration": 12.0
+    },
+    {
+      "id": "05b-ci-green-merge",
+      "title": "05 / CI XANH · MERGE VÀO DEVELOP",
+      "source": "PR #22 · 9 model thành công · 78/78 test đạt",
+      "duration": 20.003999999999998,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Tất cả kiểm tra bắt buộc đã đạt.\nPR đủ điều kiện merge vào develop."
+        },
+        {
+          "start": 10.001999999999999,
+          "text": "Merge PR #22 vào develop.\nThao tác này tự kích hoạt deploy môi trường development."
+        }
+      ],
+      "output_start": 320.4,
+      "output_duration": 20.0
+    },
+    {
+      "id": "06a-development",
+      "title": "06 / TRIỂN KHAI · DEVELOPMENT",
+      "source": "GitHub Actions · development · dbt target dev",
+      "duration": 10.006,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Deploy development đã thành công.\nMôi trường này dùng dbt target dev và bộ schema riêng."
+        }
+      ],
+      "output_start": 340.4,
+      "output_duration": 10.0
+    },
+    {
+      "id": "06a1-checks",
+      "title": "06 / DEVELOPMENT · KIỂM TRA SAU TRIỂN KHAI",
+      "source": "GitHub Actions · deploy run 50456795470 · kết quả thật",
+      "duration": 12.003,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Workflow đã chạy kiểm tra trước triển khai, dbt run,\ndbt test và health check các bảng Gold."
+        }
+      ],
+      "output_start": 350.4,
+      "output_duration": 12.0
+    },
+    {
+      "id": "06a2-open-staging-pr",
+      "title": "06 / TRIỂN KHAI · DEVELOPMENT",
+      "source": "GitHub Actions · development · dbt target dev",
+      "duration": 10.001000000000001,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Đưa cùng thay đổi từ develop lên staging bằng pull request.\nCI phải đạt trước khi cho phép merge."
+        }
+      ],
+      "output_start": 362.4,
+      "output_duration": 10.0
+    },
+    {
+      "id": "06b-merge-staging",
+      "title": "06 / PROMOTE → STAGING",
+      "source": "PR #23 · develop → staging",
+      "duration": 15.002,
+      "captions": [
+        {
+          "start": 0,
+          "text": "CI của PR #23 đã đạt.\nKiểm tra bắt buộc trước khi merge vào staging."
+        },
+        {
+          "start": 7.001,
+          "text": "Merge PR #23 để kích hoạt deploy staging.\nCùng thay đổi được chuyển tiếp qua các môi trường."
+        }
+      ],
+      "output_start": 372.4,
+      "output_duration": 15.0
+    },
+    {
+      "id": "06c-staging",
+      "title": "06 / TRIỂN KHAI · STAGING",
+      "source": "GitHub Actions · staging · dbt target test",
+      "duration": 32.01,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Deploy staging đã thành công.\nMôi trường này dùng dbt target test và bộ schema riêng."
+        },
+        {
+          "start": 10.006,
+          "text": "Workflow đã chạy kiểm tra trước triển khai, dbt run,\ndbt test và health check các bảng Gold."
+        },
+        {
+          "start": 22.008,
+          "text": "Đưa cùng thay đổi từ staging lên main bằng pull request.\nCI phải đạt trước khi cho phép merge."
+        }
+      ],
+      "output_start": 387.4,
+      "output_duration": 32.0
+    },
+    {
+      "id": "06d-merge-production",
+      "title": "06 / PROMOTE → PRODUCTION",
+      "source": "PR #24 · staging → main · release v1.3",
+      "duration": 15.001,
+      "captions": [
+        {
+          "start": 0,
+          "text": "CI của PR #24 đã đạt.\nKiểm tra bắt buộc trước khi merge vào production."
+        },
+        {
+          "start": 7,
+          "text": "Merge PR #24 để kích hoạt deploy production.\nCùng thay đổi được chuyển tiếp qua các môi trường."
+        }
+      ],
+      "output_start": 419.4,
+      "output_duration": 15.0
+    },
+    {
+      "id": "06e-production",
+      "title": "06 / TRIỂN KHAI · PRODUCTION",
+      "source": "GitHub Actions · production · dbt target prod",
+      "duration": 34.011,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Deploy production đã thành công.\nMôi trường này dùng dbt target prod và bộ schema riêng."
+        },
+        {
+          "start": 10.005,
+          "text": "Workflow đã chạy kiểm tra trước triển khai, dbt run,\ndbt test và health check các bảng Gold."
+        },
+        {
+          "start": 22.006,
+          "text": "Production còn xuất bản dbt docs lên GitHub Pages\nvà gắn tag prod-deploy làm mốc khôi phục phiên bản."
+        }
+      ],
+      "output_start": 434.4,
+      "output_duration": 34.0
+    },
+    {
+      "id": "07-docs-lineage",
+      "title": "07 / TÀI LIỆU & LINEAGE SAU KHI DEPLOY",
+      "source": "GitHub Pages · bản production vừa phát hành",
+      "duration": 34.016,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Tài liệu production đã được sinh lại sau khi deploy.\nCột avg_order_value có mô tả và test trong dbt docs."
+        },
+        {
+          "start": 12.009,
+          "text": "Mở lineage để truy vết bảng Gold về các nguồn dữ liệu.\ngld_sales_summary phụ thuộc vào slvr_sales_orders."
+        },
+        {
+          "start": 22.01,
+          "text": "Silver nối ba model Bronze: đơn hàng, sản phẩm, khách hàng.\nCác model Bronze truy xuất từ sáu bảng nguồn AdventureWorks."
+        }
+      ],
+      "output_start": 468.4,
+      "output_duration": 34.0
+    },
+    {
+      "id": "07b-notifications",
+      "title": "07 / THÔNG BÁO SAU TRIỂN KHAI",
+      "source": "Xác nhận trạng thái bước Slack notification trong ba lượt deploy mới",
+      "duration": 12.006,
+      "captions": [
+        {
+          "start": 0.001,
+          "text": "Cả ba lượt deploy đã chạy bước Slack notification thành công.\nVideo xác nhận trạng thái workflow, không quay giao diện Slack."
+        }
+      ],
+      "output_start": 502.4,
+      "output_duration": 12.0
+    },
+    {
+      "id": "08-rollback-dispatch",
+      "title": "08 / ROLLBACK · KHÔI PHỤC PHIÊN BẢN TRƯỚC",
+      "source": "GitHub Actions · rollback.yml · prod-deploy-17 · target prod",
+      "duration": 17.005,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Dùng tag prod-deploy-17 của bản v1.2 để minh họa rollback.\nWorkflow sẽ checkout đúng commit và chạy lại dbt run, dbt test."
+        },
+        {
+          "start": 9.002,
+          "text": "Lượt Rollback đã được kích hoạt với target prod.\nChờ workflow hoàn tất trước khi xác nhận kết quả."
+        }
+      ],
+      "output_start": 514.4,
+      "output_duration": 17.0
+    },
+    {
+      "id": "08b-rollback-result",
+      "title": "08 / ROLLBACK THÀNH CÔNG",
+      "source": "GitHub Actions · lượt chạy Rollback mới · kiểm tra kết quả thật",
+      "duration": 20.014,
+      "captions": [
+        {
+          "start": 0.001,
+          "text": "Workflow Rollback đã thành công.\nLog xác nhận checkout tag của phiên bản trước và các test đều đạt."
+        },
+        {
+          "start": 12.007,
+          "text": "Deploy production cũng có nhánh rollback tự động khi lỗi.\nSau phần minh họa, bản mới sẽ được khôi phục lại."
+        }
+      ],
+      "output_start": 531.4,
+      "output_duration": 20.0
+    },
+    {
+      "id": "09-end",
+      "title": "09 / HOÀN TẤT DEMO DATAOPS",
+      "source": "dbt · Airflow · SQL Server · GitHub Actions",
+      "duration": 10.006,
+      "captions": [
+        {
+          "start": 0,
+          "text": "Thay đổi đã đi qua feature → development → staging → production.\nPipeline có kiểm thử, tài liệu, thông báo và rollback. Cảm ơn đã theo dõi!"
+        }
+      ],
+      "output_start": 551.4,
+      "output_duration": 10.0
+    }
+  ],
+  "source_fps": 25
+}
