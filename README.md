@@ -7,9 +7,11 @@
 
 📊 **dbt docs + lineage tương tác (bản production):** https://npt-102.github.io/dbt-airflow-dataops/
 
-📄 **Báo cáo (PDF, 154 trang):** [docs/report/BaoCao_DataOps_dbt_Airflow.pdf](docs/report/BaoCao_DataOps_dbt_Airflow.pdf)
+📄 **Báo cáo (PDF, 148 trang):** [docs/report/BaoCao_DataOps_dbt_Airflow.pdf](docs/report/BaoCao_DataOps_dbt_Airflow.pdf)
 
 🖥️ **Slide thuyết trình (PDF, 18 slide):** [docs/presentation/Slides_DataOps_dbt_Airflow.pdf](docs/presentation/Slides_DataOps_dbt_Airflow.pdf)
+
+🎬 **Video demo (09:21):** [Xem bản có phụ đề tiếng Việt](docs/demo/output/demo_dataops_vi.mp4)
 
 🎬 **Kịch bản video demo:** [docs/demo/KICH_BAN_VIDEO_DEMO.md](docs/demo/KICH_BAN_VIDEO_DEMO.md)
 
