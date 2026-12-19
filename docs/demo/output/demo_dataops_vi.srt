@@ -1,0 +1,274 @@
+1
+00:00:00,000 --> 00:00:10,008
+Pipeline DataOps cho dữ liệu bán hàng AdventureWorks2014.
+Demo thay đổi thật với dbt, Airflow, SQL Server và GitHub Actions.
+
+2
+00:00:10,008 --> 00:00:20,008
+dbt biến đổi dữ liệu; Airflow điều phối.
+GitHub Actions kiểm tra và triển khai qua ba môi trường.
+
+3
+00:00:20,008 --> 00:00:30,010
+Docker Compose chạy SQL Server, PostgreSQL,
+Airflow webserver, scheduler và container dbt.
+
+4
+00:00:30,010 --> 00:00:40,000
+Dữ liệu đi qua Bronze → Silver → Gold.
+Mỗi tầng phải vượt qua kiểm thử trước khi tầng tiếp theo chạy.
+
+5
+00:00:40,000 --> 00:00:48,999
+Thay đổi nghiệp vụ: thêm avg_order_value vào bảng Gold.
+Nhánh feature được tạo từ develop trong một worktree riêng.
+
+6
+00:00:48,999 --> 00:00:59,008
+Công thức: tổng doanh thu chia cho số đơn hàng khác nhau.
+NULLIF bảo vệ phép chia khi số đơn bằng 0.
+
+7
+00:00:59,008 --> 00:01:07,015
+Dòng SQL cố ý viết hoa để minh họa CI chặn lỗi quy ước.
+Lỗi này không làm thay đổi kết quả tính toán.
+
+8
+00:01:07,015 --> 00:01:17,023
+Cột mới có mô tả và hai test: not_null, positive_value.
+Tổng số test tăng từ 76 lên 78.
+
+9
+00:01:17,023 --> 00:01:27,000
+Ba file thay đổi: SQL, schema và README.
+Commit này sẽ dùng để mở pull request vào develop.
+
+10
+00:01:27,000 --> 00:01:37,000
+DAG dbt_transform có 9 task, chạy hằng ngày.
+Ba nhóm Bronze, Silver và Gold đều có cặp run → test.
+
+11
+00:01:37,000 --> 00:01:47,000
+Bấm Trigger DAG để bắt đầu một lượt chạy mới.
+Airflow thực thi lệnh dbt trong container riêng.
+
+12
+00:01:47,000 --> 00:01:58,999
+Đầu tiên: cài package và kiểm tra độ mới của nguồn.
+AdventureWorks là dữ liệu mẫu tĩnh nên freshness có cảnh báo.
+
+13
+00:01:58,999 --> 00:02:10,999
+Bronze đọc dữ liệu nguồn; test Bronze phải đạt
+trước khi Silver được phép chạy.
+
+14
+00:02:10,999 --> 00:02:23,000
+Silver làm sạch và nối đơn hàng, sản phẩm, khách hàng.
+Gold tổng hợp các chỉ số phục vụ báo cáo.
+
+15
+00:02:23,000 --> 00:02:35,114
+Mỗi task có tối đa 2 lần retry và timeout 30 phút.
+Nếu test lỗi, các tầng phụ thuộc sẽ dừng.
+
+16
+00:02:35,114 --> 00:02:43,241
+Đang chờ các task cuối và bước sinh tài liệu hoàn tất.
+Màu xanh biểu thị task đã thực thi thành công.
+
+17
+00:02:43,241 --> 00:02:53,400
+Lượt chạy mới đã thành công.
+Toàn bộ chuỗi dbt_deps → Bronze → Silver → Gold → docs đều xanh.
+
+18
+00:02:53,400 --> 00:03:03,404
+Log Gold xác nhận hai test mới đều PASS:
+not_null và positive_value cho avg_order_value.
+
+19
+00:03:03,404 --> 00:03:11,400
+Tầng Gold hoàn thành 18 test, không có lỗi.
+Airflow ghi nhận task gold.test ở trạng thái SUCCESS.
+
+20
+00:03:11,401 --> 00:03:23,407
+Kiểm tra trực tiếp cột mới trong môi trường dev.
+Ngày 19/03/2014 có 84 đơn và doanh thu 69.275,24.
+
+21
+00:03:23,407 --> 00:03:32,400
+avg_order_value ≈ 824,71, đúng bằng doanh thu chia 84 đơn.
+Chỉ số này khác với giá trị trung bình mỗi dòng hàng.
+
+22
+00:03:32,400 --> 00:03:42,401
+Đưa thay đổi lên nhánh feature để mở pull request.
+Commit đầu giữ lỗi viết hoa nhằm kiểm tra hàng rào CI.
+
+23
+00:03:42,401 --> 00:03:52,408
+Push nhánh mới lên GitHub.
+Quy trình CI sẽ tự chạy khi có push và pull request.
+
+24
+00:03:52,408 --> 00:04:02,400
+Mở PR vào develop với tiêu đề theo Conventional Commits.
+Chưa merge cho đến khi tất cả kiểm tra bắt buộc đều đạt.
+
+25
+00:04:02,400 --> 00:04:11,400
+PR #22 đưa avg_order_value vào develop.
+Lint SQL phát hiện lỗi ở commit đầu.
+
+26
+00:04:11,400 --> 00:04:23,400
+Kiểm tra trên GitHub xác nhận Lint SQL thất bại.
+Job dbt compile + test bị bỏ qua vì phụ thuộc vào lint.
+
+27
+00:04:23,400 --> 00:04:36,400
+Log CI báo 5 lỗi CP01/CP03 ở dòng 19.
+Đây chính là dòng công thức được cố ý viết hoa.
+
+28
+00:04:36,400 --> 00:04:46,403
+Tái hiện lỗi CI ngay trên máy: 5 lỗi viết hoa.
+SQL vẫn đúng cú pháp nhưng chưa đạt quy ước của dự án.
+
+29
+00:04:46,403 --> 00:04:56,407
+sqlfluff fix tự sửa cách viết từ khóa và hàm.
+Công thức tính avg_order_value được giữ nguyên.
+
+30
+00:04:56,407 --> 00:05:08,400
+Lint toàn bộ model đã sạch.
+Đẩy commit sửa lỗi để CI chạy lại đầy đủ.
+
+31
+00:05:08,400 --> 00:05:20,400
+CI đã chạy lại thành công sau commit sửa lỗi.
+Bot báo 9 model thành công và 78/78 test đạt.
+
+32
+00:05:20,400 --> 00:05:30,402
+Tất cả kiểm tra bắt buộc đã đạt.
+PR đủ điều kiện merge vào develop.
+
+33
+00:05:30,402 --> 00:05:40,400
+Merge PR #22 vào develop.
+Thao tác này tự kích hoạt deploy môi trường development.
+
+34
+00:05:40,400 --> 00:05:50,400
+Deploy development đã thành công.
+Môi trường này dùng dbt target dev và bộ schema riêng.
+
+35
+00:05:50,400 --> 00:06:02,400
+Workflow đã chạy kiểm tra trước triển khai, dbt run,
+dbt test và health check các bảng Gold.
+
+36
+00:06:02,400 --> 00:06:12,400
+Đưa cùng thay đổi từ develop lên staging bằng pull request.
+CI phải đạt trước khi cho phép merge.
+
+37
+00:06:12,400 --> 00:06:19,401
+CI của PR #23 đã đạt.
+Kiểm tra bắt buộc trước khi merge vào staging.
+
+38
+00:06:19,401 --> 00:06:27,400
+Merge PR #23 để kích hoạt deploy staging.
+Cùng thay đổi được chuyển tiếp qua các môi trường.
+
+39
+00:06:27,400 --> 00:06:37,406
+Deploy staging đã thành công.
+Môi trường này dùng dbt target test và bộ schema riêng.
+
+40
+00:06:37,406 --> 00:06:49,408
+Workflow đã chạy kiểm tra trước triển khai, dbt run,
+dbt test và health check các bảng Gold.
+
+41
+00:06:49,408 --> 00:06:59,400
+Đưa cùng thay đổi từ staging lên main bằng pull request.
+CI phải đạt trước khi cho phép merge.
+
+42
+00:06:59,400 --> 00:07:06,400
+CI của PR #24 đã đạt.
+Kiểm tra bắt buộc trước khi merge vào production.
+
+43
+00:07:06,400 --> 00:07:14,400
+Merge PR #24 để kích hoạt deploy production.
+Cùng thay đổi được chuyển tiếp qua các môi trường.
+
+44
+00:07:14,400 --> 00:07:24,405
+Deploy production đã thành công.
+Môi trường này dùng dbt target prod và bộ schema riêng.
+
+45
+00:07:24,405 --> 00:07:36,406
+Workflow đã chạy kiểm tra trước triển khai, dbt run,
+dbt test và health check các bảng Gold.
+
+46
+00:07:36,406 --> 00:07:48,400
+Production còn xuất bản dbt docs lên GitHub Pages
+và gắn tag prod-deploy làm mốc khôi phục phiên bản.
+
+47
+00:07:48,400 --> 00:08:00,409
+Tài liệu production đã được sinh lại sau khi deploy.
+Cột avg_order_value có mô tả và test trong dbt docs.
+
+48
+00:08:00,409 --> 00:08:10,410
+Mở lineage để truy vết bảng Gold về các nguồn dữ liệu.
+gld_sales_summary phụ thuộc vào slvr_sales_orders.
+
+49
+00:08:10,410 --> 00:08:22,400
+Silver nối ba model Bronze: đơn hàng, sản phẩm, khách hàng.
+Các model Bronze truy xuất từ sáu bảng nguồn AdventureWorks.
+
+50
+00:08:22,401 --> 00:08:34,400
+Cả ba lượt deploy đã chạy bước Slack notification thành công.
+Video xác nhận trạng thái workflow, không quay giao diện Slack.
+
+51
+00:08:34,400 --> 00:08:43,402
+Dùng tag prod-deploy-17 của bản v1.2 để minh họa rollback.
+Workflow sẽ checkout đúng commit và chạy lại dbt run, dbt test.
+
+52
+00:08:43,402 --> 00:08:51,400
+Lượt Rollback đã được kích hoạt với target prod.
+Chờ workflow hoàn tất trước khi xác nhận kết quả.
+
+53
+00:08:51,401 --> 00:09:03,407
+Workflow Rollback đã thành công.
+Log xác nhận checkout tag của phiên bản trước và các test đều đạt.
+
+54
+00:09:03,407 --> 00:09:11,400
+Deploy production cũng có nhánh rollback tự động khi lỗi.
+Sau phần minh họa, bản mới sẽ được khôi phục lại.
+
+55
+00:09:11,400 --> 00:09:21,400
+Thay đổi đã đi qua feature → development → staging → production.
+Pipeline có kiểm thử, tài liệu, thông báo và rollback. Cảm ơn đã theo dõi!

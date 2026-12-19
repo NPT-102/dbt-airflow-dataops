@@ -7,6 +7,16 @@
 
 📊 **dbt docs + lineage tương tác (bản production):** https://npt-102.github.io/dbt-airflow-dataops/
 
+📄 **Báo cáo (PDF, 148 trang):** [docs/report/BaoCao_DataOps_dbt_Airflow.pdf](docs/report/BaoCao_DataOps_dbt_Airflow.pdf)
+
+🖥️ **Slide thuyết trình (PDF, 18 slide):** [docs/presentation/Slides_DataOps_dbt_Airflow.pdf](docs/presentation/Slides_DataOps_dbt_Airflow.pdf)
+
+🎬 **Video demo (09:21):** [Xem bản có phụ đề tiếng Việt](docs/demo/output/demo_dataops_vi.mp4)
+
+🎬 **Kịch bản video demo:** [docs/demo/KICH_BAN_VIDEO_DEMO.md](docs/demo/KICH_BAN_VIDEO_DEMO.md)
+
+Hai file PDF được lưu bằng Git LFS: xem hoặc tải trực tiếp trên GitHub; khi clone cần cài `git lfs`.
+
 ## Mục lục
 1. [Tổng quan](#1-tổng-quan)
 2. [Kiến trúc](#2-kiến-trúc)
@@ -241,6 +251,8 @@ dbt/
   tests/                         # 2 singular test + generic/ (4 custom generic test)
   profiles.yml                   # target dev / test / prod / ci đọc biến môi trường
 docs/                            # ARCHITECTURE, RUNBOOK, PERFORMANCE, architecture.png, tài liệu môn học
+  report/, presentation/         # báo cáo PDF, slide PDF (Git LFS)
+  demo/                          # kịch bản video demo
 scripts/                         # benchmark_gold.py, dbt_pr_report.py
 docker-compose.yml
 ```
