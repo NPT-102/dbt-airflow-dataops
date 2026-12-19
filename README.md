@@ -82,7 +82,7 @@ Kiểm tra dbt:
 ```powershell
 docker compose exec dbt dbt deps
 docker compose exec dbt dbt debug     # All checks passed!
-docker compose exec dbt dbt build     # PASS=85 WARN=0 ERROR=0
+docker compose exec dbt dbt build     # PASS=87 WARN=0 ERROR=0
 ```
 
 Công cụ lint trên máy (tùy chọn):
@@ -137,7 +137,7 @@ dbt_deps → source_freshness → [bronze: run → test] → [silver: run → te
 | `slvr_sales_orders` | silver | table | 121,317 | Nối `brnz_sales_orders` + `brnz_products` + `brnz_customers`; `order_channel`, `customer_type`, `product_name`, `gross_amount`, `has_discount`, bỏ dòng `order_qty <= 0` |
 | `gld_customer_metrics` | gold | table (columnstore) | 19,820 | Số đơn, doanh thu, **giá trị trung bình mỗi đơn** |
 | `gld_product_performance` | gold | table (columnstore) | 504 | Doanh thu, lợi nhuận, biên lợi nhuận theo sản phẩm |
-| `gld_sales_summary` | gold | table (columnstore) | 1,124 | Doanh thu, số đơn online/offline theo ngày |
+| `gld_sales_summary` | gold | table (columnstore) | 1,124 | Doanh thu, giá trị trung bình mỗi đơn (`avg_order_value`), số đơn online/offline theo ngày |
 
 Mọi cột của mọi model đều có mô tả (xem dbt docs). Hai lỗi logic của bản gốc đã được sửa:
 `avg_order_value` và `orders_with_discount` / `online_orders` / `offline_orders` trước đây tính theo **dòng hàng**, nay tính theo **đơn hàng** (`count(distinct sales_order_id)`).
@@ -146,17 +146,17 @@ Schema theo môi trường: `<target>_<layer>`, ví dụ `dev_gold`, `test_gold`
 
 ## 6. Testing
 
-Tổng cộng **76 test + 6 source freshness**, chạy trong CI cho mọi PR, sau mỗi tầng trong Airflow và trong mỗi lần deploy.
+Tổng cộng **78 test + 6 source freshness**, chạy trong CI cho mọi PR, sau mỗi tầng trong Airflow và trong mỗi lần deploy.
 
 | Loại test | Số lượng | Ví dụ | Mục đích |
 |---|---:|---|---|
 | Source freshness | 6 nguồn | `adventureworks.SalesOrderHeader` (warn > 24h) | Phát hiện nguồn không cập nhật |
-| `not_null` | 31 | `slvr_sales_orders.order_date`, `slvr_sales_orders.product_name` (nối được sản phẩm) | Trường bắt buộc |
+| `not_null` | 32 | `slvr_sales_orders.order_date`, `slvr_sales_orders.product_name` (nối được sản phẩm) | Trường bắt buộc |
 | `unique` | 16 | `gld_customer_metrics.customer_id` | Toàn vẹn khóa chính |
 | `relationships` | 3 | `slvr_sales_orders.customer_id → slvr_customers` | Toàn vẹn khóa ngoại |
 | `accepted_values` | 6 | `order_channel ∈ {Online, Offline}`, `customer_type ∈ {Individual, Store}` | Miền giá trị hợp lệ |
 | `dbt_utils.unique_combination_of_columns` | 2 | `(sales_order_id, order_detail_id)` | Khóa ghép |
-| Custom generic `positive_value` | 10 | `order_qty > 0`, `unit_price >= 0` | Không có số âm |
+| Custom generic `positive_value` | 11 | `order_qty > 0`, `unit_price >= 0` | Không có số âm |
 | Custom generic `not_before` | 3 | `ship_date >= order_date` | Thứ tự thời gian |
 | Custom generic `date_not_in_future` | 2 | `order_date <= hôm nay` | Không có ngày tương lai |
 | Custom generic `valid_date_range` | 1 | `order_date >= 2005-01-01` | Khoảng ngày hợp lệ |
