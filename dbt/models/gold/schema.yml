@@ -94,6 +94,11 @@ models:
         data_tests:
           - not_null
           - positive_value
+      - name: avg_order_value
+        description: Giá trị trung bình mỗi đơn hàng trong ngày (tổng doanh thu / số đơn khác nhau)
+        data_tests:
+          - not_null
+          - positive_value
       - name: avg_order_line_value
         description: Giá trị trung bình mỗi dòng đơn hàng
       - name: online_orders
